@@ -1,11 +1,12 @@
 /* CONTENT FACTORY — service worker. Після змін у файлах збільш VERSION. */
-const VERSION = 'cf-v3';
+const VERSION = 'cf-v4';
 const FONTS = 'cf-fonts';
 const SHELL = [
   './',
   './index.html',
   './app.css',
   './app.js',
+  './board.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

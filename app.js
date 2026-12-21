@@ -284,8 +284,10 @@ function renderAll() {
 }
 
 function render() {
-  const view = S.ui.view === 'all' ? 'all' : 'today';
-  $('#view').innerHTML = view === 'all' ? renderAll() : renderToday();
+  const view = ['all', 'brain', 'flow'].includes(S.ui.view) ? S.ui.view : 'today';
+  const R = { today: renderToday, all: renderAll, brain: renderBrain, flow: renderFlow };
+  $('#view').innerHTML = R[view]();
+  $('#view').classList.toggle('view--wide', view === 'flow');
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === view));
   renderStatus();
   tick();
@@ -518,6 +520,8 @@ document.addEventListener('click', e => {
   switch (act) {
     case 'go-today': return setView('today');
     case 'go-all': return setView('all');
+    case 'go-brain': return setView('brain');
+    case 'go-flow': return setView('flow');
     case 'add': return openAdd();
     case 'settings': return openSettings();
     case 'close': return closeSheet();
@@ -601,6 +605,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'n' || e.key === 'т') { e.preventDefault(); openAdd(); }
   if (e.key === '1') setView('today');
   if (e.key === '2') setView('all');
+  if (e.key === '3') setView('brain');
+  if (e.key === '4') setView('flow');
 });
 
 // Двосторонній синк: опитування таблиці + при поверненні в додаток / появі мережі.
