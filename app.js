@@ -445,7 +445,7 @@ function openSettings() {
     <form id="settings-form" autocomplete="off">
       <h2>Підключення до таблиці</h2>
       <label class="field"><span>URL Web App (Apps Script)</span><input class="input" name="url" type="url" inputmode="url" value="${esc(S.cfg.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
-      <label class="field"><span>Ключ доступу (API_TOKEN з Code.gs)</span><input class="input" name="token" value="${esc(S.cfg.token)}" autocapitalize="off" spellcheck="false"></label>
+      <label class="field"><span>Ключ доступу (API_TOKEN із Властивостей скрипта)</span><input class="input" name="token" value="${esc(S.cfg.token)}" autocapitalize="off" spellcheck="false"></label>
       <p class="hint">Порожній URL = демо-режим без синхронізації.</p>
       ${!isDemo() ? `<div class="kv">
         <div>Останнє оновлення: <b>${S.lastSync ? new Date(S.lastSync).toLocaleString('uk') : '—'}</b></div>
