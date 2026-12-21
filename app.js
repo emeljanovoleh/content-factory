@@ -168,7 +168,7 @@ async function sync() {
     S.outbox.forEach(o => { if (idMap[o.id]) o.id = idMap[o.id]; });
     if (S.openId && idMap[S.openId]) S.openId = idMap[S.openId];
     if (T.taskId && idMap[T.taskId]) { T.taskId = idMap[T.taskId]; saveTimer(); }
-    S.tasks = (data.tasks || []).map(normalize);
+    S.tasks = (data.tasks || []).map(normalize).filter(t => !t.format.startsWith('_')); // службові рядки «Мозку» не показуємо
     S.outbox.forEach(o => applyLocal(S.tasks, o)); // зміни, зроблені під час запиту
     S.lastSync = Date.now();
     S.error = '';
@@ -477,7 +477,7 @@ async function saveSettings(form) {
     const switching = prev.url !== url;
     save('cf.cfg', S.cfg);
     if (switching) S.outbox = [];
-    S.tasks = (data.tasks || []).map(normalize);
+    S.tasks = (data.tasks || []).map(normalize).filter(t => !t.format.startsWith('_'));
     S.outbox.forEach(o => applyLocal(S.tasks, o));
     S.lastSync = Date.now(); S.error = '';
     persist(); closeSheet(); render();
