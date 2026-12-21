@@ -23,6 +23,7 @@ const S = {
   syncing: false,
   error: '',
   openId: null,
+  boardRowId: load('cf.boardRow', null),
 };
 const isDemo = () => !S.cfg.url;
 
@@ -31,6 +32,7 @@ function persist() {
   save('cf.outbox', S.outbox);
   save('cf.ui', S.ui);
   save('cf.lastSync', S.lastSync);
+  save('cf.boardRow', S.boardRowId);
 }
 
 // ───────── helpers ─────────
@@ -92,6 +94,7 @@ function demoTasks() {
 // ───────── data ops (optimistic + outbox) ─────────
 function applyLocal(tasks, op) {
   if (op.action === 'add') {
+    if (op.task?.format === '_board') return; // службовий рядок схеми, не задача
     if (!tasks.some(t => t.id === op.tmpId)) tasks.push({ format: '', owner: '', priority: '', deadline: '', doc: '', comment: '', ...op.task, id: op.tmpId, pending: !isDemo() });
   } else if (op.action === 'update') {
     const t = tasks.find(t => String(t.id) === String(op.id)); if (t) Object.assign(t, op.fields);
@@ -168,7 +171,11 @@ async function sync() {
     S.outbox.forEach(o => { if (idMap[o.id]) o.id = idMap[o.id]; });
     if (S.openId && idMap[S.openId]) S.openId = idMap[S.openId];
     if (T.taskId && idMap[T.taskId]) { T.taskId = idMap[T.taskId]; saveTimer(); }
-    S.tasks = (data.tasks || []).map(normalize);
+    if (idMap['tmp-board']) S.boardRowId = idMap['tmp-board'];
+    const all = (data.tasks || []).map(normalize);
+    const br = all.find(t => t.format === '_board');
+    if (br) { S.boardRowId = br.id; boardFromRemote(br.comment); }
+    S.tasks = all.filter(t => t.format !== '_board');
     S.outbox.forEach(o => applyLocal(S.tasks, o)); // зміни, зроблені під час запиту
     S.lastSync = Date.now();
     S.error = '';
@@ -479,7 +486,10 @@ async function saveSettings(form) {
     const switching = prev.url !== url;
     save('cf.cfg', S.cfg);
     if (switching) S.outbox = [];
-    S.tasks = (data.tasks || []).map(normalize);
+    const all = (data.tasks || []).map(normalize);
+    const br = all.find(t => t.format === '_board');
+    if (br) { S.boardRowId = br.id; boardFromRemote(br.comment); }
+    S.tasks = all.filter(t => t.format !== '_board');
     S.outbox.forEach(o => applyLocal(S.tasks, o));
     S.lastSync = Date.now(); S.error = '';
     persist(); closeSheet(); render();

@@ -21,7 +21,7 @@ function boardDefaults() {
     .concat(stages.map((t, i) => ({ id: 'n' + (i + 1), title: t, kind: 'stage', x: 300 + i * 260, y: 60 + (i % 2) * 40 })));
   const edges = [['n0', 'n1'], ['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4'], ['n4', 'n5'], ['n5', 'n6'], ['n6', 'n0']]
     .map(([from, to]) => ({ from, to }));
-  return { brain, nodes, edges, attach: {}, taskNode: {}, view: { x: 20, y: 20, z: .8 }, seq: 100 };
+  return { brain, nodes, edges, attach: {}, taskNode: {}, view: { x: 20, y: 20, z: .8 }, seq: 100, updated: 0 };
 }
 
 let B = null;
@@ -32,7 +32,26 @@ function board() {
   }
   return B;
 }
-const saveBoard = () => localStorage.setItem(BOARD_KEY, JSON.stringify(B));
+// Схема й «Мозок» живуть у службовому рядку таблиці (format «_board», JSON у «Коментар»).
+const BOARD_TMP = 'tmp-board';
+function saveBoard(push = true) {
+  if (push) B.updated = Date.now();
+  localStorage.setItem(BOARD_KEY, JSON.stringify(B));
+  if (!push || isDemo()) return;
+  const json = JSON.stringify(B);
+  S.outbox = S.outbox.filter(o => !(o.tmpId === BOARD_TMP || (S.boardRowId && o.action === 'update' && String(o.id) === String(S.boardRowId))));
+  S.outbox.push(S.boardRowId
+    ? { action: 'update', id: S.boardRowId, fields: { comment: json } }
+    : { action: 'add', tmpId: BOARD_TMP, task: { title: 'BOARD (службовий рядок, не видаляти)', format: '_board', status: 'Готово', comment: json } });
+  persist(); scheduleSync(1500);
+}
+function boardFromRemote(text) {
+  if (!text) return;
+  if (S.outbox.some(o => o.tmpId === BOARD_TMP || o.fields?.comment?.startsWith?.('{"brain"'))) return; // локальні зміни ще не пішли
+  let r; try { r = JSON.parse(text); } catch { return; }
+  if (!Array.isArray(r.nodes) || !Array.isArray(r.brain)) return;
+  if ((r.updated || 0) > (board().updated || 0)) { B = r; saveBoard(false); if (typeof render === 'function' && ['brain', 'flow'].includes(S.ui.view) && !document.querySelector('.is-drag, .is-ghost')) render(); }
+}
 const bid = p => p + (++board().seq).toString(36);
 const nodeById = id => board().nodes.find(n => n.id === id);
 const brainById = id => board().brain.find(c => c.id === id);
